@@ -9,7 +9,10 @@ const ChatJobSchema = new mongoose.Schema({
     contract: String,
     description: String,
     applyUrl: String,
-    created: String
+    created: String,
+    // How well the job fits the user's latest resume (0-100), computed locally
+    matchScore: Number,
+    matchedSkills: { type: [String], default: undefined }
 }, { _id: false });
 
 const ChatMessageSchema = new mongoose.Schema({
@@ -41,7 +44,9 @@ const ChatMessageSchema = new mongoose.Schema({
     jobSearch: {
         query: String,
         location: String,
-        jobType: String
+        jobType: String,
+        // true when the job API isn't configured and sample listings were shown
+        isDemo: Boolean
     },
     feedback: {
         type: String,

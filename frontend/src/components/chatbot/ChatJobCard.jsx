@@ -9,6 +9,13 @@ const CONTRACT_LABELS = {
   permanent: "Permanent",
 };
 
+const matchClass = (score) =>
+  score >= 70
+    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+    : score >= 40
+      ? "bg-amber-50 text-amber-700 border-amber-200"
+      : "bg-gray-50 text-gray-500 border-gray-200";
+
 const ChatJobCard = ({ job, index }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
@@ -16,7 +23,17 @@ const ChatJobCard = ({ job, index }) => (
     transition={{ delay: index * 0.07, duration: 0.25 }}
     className="bg-white border border-gray-100 rounded-xl p-3 shadow-sm hover:shadow-md hover:border-blue-200 transition"
   >
-    <p className="text-sm font-bold text-gray-800 leading-snug line-clamp-2">{job.title}</p>
+    <div className="flex items-start justify-between gap-2">
+      <p className="text-sm font-bold text-gray-800 leading-snug line-clamp-2">{job.title}</p>
+      {job.matchScore != null && (
+        <span
+          title="How well this job fits your latest resume's title and skills"
+          className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${matchClass(job.matchScore)}`}
+        >
+          {job.matchScore}% match
+        </span>
+      )}
+    </div>
     <div className="mt-1.5 space-y-1 text-xs text-gray-500">
       <p className="flex items-center gap-1.5 truncate">
         <Building2 className="w-3.5 h-3.5 shrink-0 text-gray-400" />
@@ -42,6 +59,12 @@ const ChatJobCard = ({ job, index }) => (
           </span>
         )}
       </div>
+    )}
+
+    {job.matchedSkills?.length > 0 && (
+      <p className="mt-2 text-[11px] text-gray-500 line-clamp-1">
+        <span className="font-semibold text-emerald-700">Your skills:</span> {job.matchedSkills.slice(0, 4).join(", ")}
+      </p>
     )}
 
     {job.applyUrl && (

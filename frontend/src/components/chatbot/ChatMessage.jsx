@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Bot, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, ArrowRight } from "lucide-react";
+import { Bot, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, ArrowRight, Info } from "lucide-react";
 import ChatJobCard from "./ChatJobCard";
 
 const APP_LINKS = ["/resume-builder", "/ats-checker", "/interview-prep", "/linkedin-optimizer", "/jobs", "/dashboard"];
@@ -129,6 +129,12 @@ const ChatMessage = ({ message, navigate, isLast, onFeedback, onRetry, onFollowU
 
         {message.jobs?.length > 0 && (
           <div className="mt-2 space-y-2">
+            {message.jobSearch?.isDemo && (
+              <p className="flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
+                Sample listings — live job search isn't configured yet.
+              </p>
+            )}
             {message.jobs.map((job, i) => (
               <ChatJobCard key={job.id || i} job={job} index={i} />
             ))}

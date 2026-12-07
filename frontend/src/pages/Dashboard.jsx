@@ -5,12 +5,13 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useToast } from "../context/ToastContext";
 import { openChatbot } from "../components/chatbot/chatEvents";
+import RecommendedJobs from "../components/dashboard/RecommendedJobs";
 import {
   FileText, Zap, Shield, ArrowRight, Plus, Share2,
   Edit2, Clock, AlertCircle,
   Sparkles, Briefcase, Target, ExternalLink, Calendar,
-  Copy, Lock, Loader2, Linkedin, MapPin, Building2,
-  Bot, Compass,
+  Copy, Lock, Loader2, Linkedin,
+  Bot, Compass, Mic, MessagesSquare,
 } from "lucide-react";
 
 const API = process.env.REACT_APP_API_URL || "";
@@ -44,6 +45,23 @@ function UsageBar({ used, limit, label, color, icon: Icon }) {
     </div>
   );
 }
+
+// Every metered AI feature, in display order. Meters are skipped if the API
+// doesn't send that limit (e.g. an older backend).
+const USAGE_METERS = [
+  { key: "atsToday", limitKey: "atsLimit", label: "ATS Checks Today", icon: Shield,
+    color: { bg: "bg-violet-50", text: "text-violet-600", bar: "bg-gradient-to-r from-violet-400 to-purple-500" } },
+  { key: "interviewPrepToday", limitKey: "interviewPrepLimit", label: "Interview Prep Today", icon: Mic,
+    color: { bg: "bg-orange-50", text: "text-orange-600", bar: "bg-gradient-to-r from-orange-400 to-amber-500" } },
+  { key: "linkedinToday", limitKey: "linkedinLimit", label: "LinkedIn Optimizer Today", icon: Linkedin,
+    color: { bg: "bg-blue-50", text: "text-blue-600", bar: "bg-gradient-to-r from-sky-400 to-blue-500" } },
+  { key: "jobMatchToday", limitKey: "jobMatchLimit", label: "AI Job Match Today", icon: Briefcase,
+    color: { bg: "bg-emerald-50", text: "text-emerald-600", bar: "bg-gradient-to-r from-emerald-400 to-green-500" } },
+  { key: "chatToday", limitKey: "chatLimit", label: "Assistant Messages Today", icon: MessagesSquare,
+    color: { bg: "bg-indigo-50", text: "text-indigo-600", bar: "bg-gradient-to-r from-indigo-400 to-violet-500" } },
+  { key: "aiUsed", limitKey: "aiLimit", label: "AI Content Improve (Lifetime)", icon: Sparkles,
+    color: { bg: "bg-amber-50", text: "text-amber-600", bar: "bg-gradient-to-r from-amber-400 to-orange-500" } },
+];
 
 function ResumeCard({ resume, onEdit, onShare, onCopyLink, onHistory, editing }) {
   const name = resume.personalInfo?.fullName || "Untitled Resume";
@@ -139,52 +157,6 @@ function ResumeCard({ resume, onEdit, onShare, onCopyLink, onHistory, editing })
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-async function fetchJobsAdzuna(query = "", location = "") {
-  try {
-    const res = await axios.get(`${API}/api/jobs/search`, {
-      params: { what: query, where: location, limit: 3, max_days_old: 3 },
-      timeout: 10000,
-    });
-    if (res.data?.jobs) {
-      return res.data.jobs.slice(0, 3).map((job) => ({
-        id: job.id,
-        title: job.title,
-        company: job.company || "Not disclosed",
-        location: job.location || "Not specified",
-        contract: job.contract || null,
-        applyUrl: job.applyUrl,
-      }));
-    }
-  } catch (err) {
-    console.warn("Backend job search request failed, checking direct Adzuna fallback:", err.message);
-  }
-
-  // Direct Adzuna fallback if configured in frontend environment
-  const APP_ID = process.env.REACT_APP_ADZUNA_ID;
-  const APP_KEY = process.env.REACT_APP_ADZUNA_KEY;
-  if (APP_ID && APP_KEY) {
-    try {
-      const url = `https://api.adzuna.com/v1/api/jobs/in/search/1?app_id=${APP_ID}&app_key=${APP_KEY}&results_per_page=3&what=${encodeURIComponent(query)}&where=${encodeURIComponent(location)}&max_days_old=3&sort_by=relevance`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        return (data.results || []).map((job) => ({
-          id: job.id,
-          title: job.title,
-          company: job.company?.display_name || "Not disclosed",
-          location: job.location?.display_name || "Not specified",
-          contract: job.contract_time || null,
-          applyUrl: job.redirect_url,
-        }));
-      }
-    } catch (e) {
-      console.error("Direct Adzuna fetch failed:", e);
-    }
-  }
-
-  return [];
-}
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -192,9 +164,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [recommendedJobs, setRecommendedJobs] = useState([]);
-  const [jobsLoading, setJobsLoading] = useState(false);
-  const [referenceResumeName, setReferenceResumeName] = useState("");
 
   const [localPic, setLocalPic] = useState("");
 
@@ -226,25 +195,6 @@ export default function Dashboard() {
       });
       if (res.data.sts === 0) {
         setData(res.data);
-        if (res.data.resumes && res.data.resumes.length > 0) {
-          const latestResume = res.data.resumes[0];
-          const designation = latestResume.personalInfo?.designation;
-          const location = latestResume.personalInfo?.address || "";
-
-          if (designation) {
-            setReferenceResumeName(latestResume.personalInfo?.fullName || "Untitled Resume");
-            setJobsLoading(true);
-
-            const skills = latestResume.skills || [];
-            const topSkills = skills.slice(0, 3).join(" ");
-            const enhancedQuery = topSkills ? `${designation} ${topSkills}` : designation;
-
-            fetchJobsAdzuna(enhancedQuery, location)
-              .then(jobs => setRecommendedJobs(jobs))
-              .catch(err => console.error(err))
-              .finally(() => setJobsLoading(false));
-          }
-        }
       } else {
         setError("Failed to load dashboard.");
       }
@@ -428,22 +378,22 @@ export default function Dashboard() {
           <h2 className="text-lg font-black text-slate-800 mb-4 flex items-center gap-2">
             <Zap className="w-5 h-5 text-amber-500" /> AI Usage
           </h2>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <UsageBar
-              used={usage.atsToday} limit={usage.atsLimit}
-              label="ATS Checks Today"
-              icon={Shield}
-              color={{ bg: "bg-violet-50", text: "text-violet-600", bar: "bg-gradient-to-r from-violet-400 to-purple-500" }}
-            />
-            <UsageBar
-              used={usage.aiUsed} limit={usage.aiLimit}
-              label="AI Content Improve (Lifetime)"
-              icon={Sparkles}
-              color={{ bg: "bg-amber-50", text: "text-amber-600", bar: "bg-gradient-to-r from-amber-400 to-orange-500" }}
-            />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {USAGE_METERS.map(({ key, limitKey, label, icon, color }) => (
+              usage[limitKey] != null && (
+                <UsageBar
+                  key={key}
+                  used={usage[key] || 0}
+                  limit={usage[limitKey]}
+                  label={label}
+                  icon={icon}
+                  color={color}
+                />
+              )
+            ))}
           </div>
-          <p className="text-xs text-slate-400 mt-3 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" /> ATS limit resets daily at 5:30 AM IST. AI improvements are lifetime credits.
+          <p className="text-xs text-slate-400 mt-3 flex items-start gap-1.5">
+            <Clock className="w-3.5 h-3.5 shrink-0 mt-px" /> Daily limits reset at 5:30 AM IST. AI Content Improve uses lifetime credits.
           </p>
         </div>
 
@@ -529,79 +479,7 @@ export default function Dashboard() {
         </div>
 
         {/* ── For You: Recommended Jobs ── */}
-        {(jobsLoading || recommendedJobs.length > 0) && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-                <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" /> For You: Top Matches
-                </h2>
-                {referenceResumeName && (
-                  <span className="text-[10px] md:text-xs font-semibold bg-blue-50 text-[#0076BC] px-2.5 py-1 rounded-full border border-blue-100 flex items-center gap-1.5 w-fit">
-                    <FileText className="w-3 h-3" /> Based on: {referenceResumeName}
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={() => navigate("/jobs")}
-                className="flex items-center gap-1.5 text-sm font-semibold text-[#0076BC] hover:underline"
-              >
-                View all jobs <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {jobsLoading ? (
-              <div className="flex gap-4 overflow-x-auto pb-4 snap-x hide-scrollbar">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="min-w-[280px] sm:min-w-[320px] bg-white rounded-2xl p-5 border border-slate-100 shadow-sm animate-pulse snap-start">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-200" />
-                      <div className="w-16 h-5 rounded-full bg-slate-200" />
-                    </div>
-                    <div className="h-4 bg-slate-200 rounded w-3/4 mb-2" />
-                    <div className="h-3 bg-slate-100 rounded w-1/2 mb-4" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex gap-4 overflow-x-auto pb-4 snap-x hide-scrollbar">
-                {recommendedJobs.map((job) => (
-                  <div
-                    key={job.id}
-                    className="min-w-[280px] sm:min-w-[320px] bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all duration-300 flex flex-col snap-start"
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-green-50 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5 text-[#0076BC]" />
-                      </div>
-                      {job.contract && (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-                          {job.contract}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-bold text-slate-800 text-sm leading-snug mb-1 line-clamp-2">
-                      {job.title}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#0076BC] mb-3">{job.company}</p>
-                    <div className="flex items-center gap-2 mb-4 mt-auto">
-                      <span className="flex items-center gap-1 text-[10px] text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-full font-medium">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        {job.location}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => window.open(job.applyUrl, "_blank")}
-                      className="w-full flex items-center justify-center gap-1.5 bg-slate-50 text-slate-700 font-semibold py-2 rounded-xl hover:bg-[#0076BC] hover:text-white transition shadow-sm text-xs border border-slate-200"
-                    >
-                      Apply Now <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <RecommendedJobs resumes={resumes} onEditResume={handleEdit} navigate={navigate} />
 
         {/* ── Explore More ── */}
         <div className="bg-gradient-to-r from-[#0076BC] to-[#00A86B] rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-4">

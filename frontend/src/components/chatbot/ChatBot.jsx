@@ -339,7 +339,7 @@ const ChatBot = () => {
             animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 320, damping: 26 } }}
             exit={{ opacity: 0, y: 24, scale: 0.92, transition: { duration: 0.18, ease: "easeIn" } }}
             style={{ transformOrigin: "bottom right" }}
-            className="fixed z-[45] bottom-[5.5rem] left-3 right-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(620px,calc(100vh-7rem))] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
+            className="fixed z-[45] bottom-[5.5rem] left-3 right-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(620px,calc(100vh-7rem))] supports-[height:100dvh]:h-[min(620px,calc(100dvh-7rem))] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="px-3 py-3 bg-gradient-to-r from-[#0076BC] to-[#00A86B] text-white flex items-center justify-between shrink-0">
@@ -522,7 +522,9 @@ const ChatBot = () => {
                     </motion.button>
                   </div>
                   <div className="flex justify-between items-center mt-1.5 px-1 text-[10px] text-gray-400">
-                    <span>{usesLeft != null ? `${usesLeft} messages left today` : " "}</span>
+                    <span className={usesLeft != null && usesLeft <= 5 ? "text-amber-600 font-semibold" : ""}>
+                      {usesLeft != null ? `${usesLeft} message${usesLeft === 1 ? "" : "s"} left today` : " "}
+                    </span>
                     {input.length > MAX_LENGTH * 0.8 && <span>{input.length}/{MAX_LENGTH}</span>}
                   </div>
                 </div>

@@ -56,7 +56,8 @@
 - **Centralized Hub** — Replaces basic navbar profile with a full dashboard page
 - **Quick Stats** — Track total resumes, shared links, ATS daily checks, and AI improvements
 - **My Resumes Grid** — View all saved resumes with template badges, plus inline Edit and Share buttons
-- **✨ For You: Smart Job Feed** — Automatically extracts the designation and top 3 skills from your latest resume to fetch highly accurate (80-90% match) jobs. Refreshes daily showing only jobs posted in the last 3 days.
+- **✨ For You: Smart Job Feed** — Pick any saved resume; the server searches with its designation + city (falling back to broader searches if needed), then ranks listings by how many of your designation words and skills they mention. Each card shows a match %, your matching skills, salary, job type and posting age. Uses no AI tokens; results are cached for 30 minutes. Sample listings are clearly labelled when live job search isn't configured.
+- **Full Usage Overview** — Daily usage meters for ATS checks, Interview Prep, LinkedIn Optimizer, AI Job Match and Assistant messages, plus lifetime AI Content Improve credits
 - **Quick Actions** — One-click access to Build Resume, ATS Checker, LinkedIn Optimizer, Interview Prep, and Jobs
 
 ### 💼 Jobs Board

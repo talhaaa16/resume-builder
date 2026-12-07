@@ -210,14 +210,17 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
         const user = await User.findById(req.user.userId).select('-password');
         if (!user) return res.status(404).json({ sts: 1, msg: "User not found" });
 
-        // Check if ATS count should reset (new day)
+        // Daily counters reset when their stored date is not today (UTC).
         const today = new Date().toISOString().split('T')[0];
-        const atsToday = user.atsLastResetDate === today ? user.atsUsageCount : 0;
+        const usedToday = (count, resetDate) => (resetDate === today ? count || 0 : 0);
+        const atsToday = usedToday(user.atsUsageCount, user.atsLastResetDate);
 
-        // Fetch resume stats
+        // Only the fields the dashboard shows — skip profile photos (base64)
+        // and version snapshots, which can be very large.
         const resumes = await Resume.find({ userId: req.user.userId })
-            .select('personalInfo template themeColor isPublic shareId createdAt skills')
-            .sort({ createdAt: -1 });
+            .select('personalInfo.fullName personalInfo.designation personalInfo.address template themeColor isPublic shareId createdAt skills')
+            .sort({ createdAt: -1 })
+            .lean();
 
         res.json({
             sts: 0,
@@ -229,10 +232,18 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
                 isLinkedInConnected: !!user.linkedinId
             },
             usage: {
-                aiUsed: user.aiUsageCount,
+                aiUsed: user.aiUsageCount || 0,
                 aiLimit: 3,
                 atsToday,
                 atsLimit: 2,
+                interviewPrepToday: usedToday(user.interviewPrepCount, user.interviewPrepLastResetDate),
+                interviewPrepLimit: 2,
+                linkedinToday: usedToday(user.linkedinOptimizerCount, user.linkedinOptimizerLastResetDate),
+                linkedinLimit: 2,
+                jobMatchToday: usedToday(user.jobMatchCount, user.jobMatchLastResetDate),
+                jobMatchLimit: 5,
+                chatToday: usedToday(user.chatCount, user.chatLastResetDate),
+                chatLimit: 30,
             },
             resumes
         });
