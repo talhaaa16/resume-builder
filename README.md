@@ -187,7 +187,6 @@ npm install
 Create a `.env` file in `frontend/`:
 ```env
 REACT_APP_API_URL=http://localhost:6001
-REACT_APP_LINKEDIN_CLIENT_ID=your_linkedin_client_id
 ```
 
 Start the frontend:
